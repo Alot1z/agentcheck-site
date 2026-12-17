@@ -646,8 +646,12 @@ h3 {
             <span>Node.js &gt;= 18</span>
           </div>
           <div class="command-body">
-            <pre><code id="install-code">npm pack
-npm install --save-dev ./themose-agentcheck-0.1.0.tgz</code></pre>
+            <pre><code id="install-code">git clone https://github.com/Alot1z/agentcheck.git
+cd agentcheck
+node bin/agentcheck.js check /path/to/your/project
+
+npm pack
+npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
             <button class="copy-btn" type="button" data-copy="install-code" data-status="install-status" aria-label="Copy install commands">
               <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
               <span>Copy</span>
@@ -655,7 +659,7 @@ npm install --save-dev ./themose-agentcheck-0.1.0.tgz</code></pre>
           </div>
         </div>
         <span class="copy-status" id="install-status" role="status" aria-live="polite"></span>
-        <p class="command-note">npm publication is skipped for now: the 2026-12-17 publish attempt returned EOTP (one-time password required), and the maintainer chose a local-only package. The implementation is private; this page is presentation only.</p>
+        <p class="command-note">Not published to npm. Install from a checkout or from the packed tarball; the implementation is private and this page is presentation only.</p>
         <p class="meta-line">
           <span class="pill">Node.js &gt;= 18</span>
           <span class="pill">0 runtime dependencies</span>
@@ -716,11 +720,11 @@ npm install --save-dev ./themose-agentcheck-0.1.0.tgz</code></pre>
         <div class="stat">
           <span class="stat-value">0</span>
           <span class="stat-label">Findings on the repository self-check</span>
-          <span class="stat-method">node bin/agentcheck.js check . · 34 files</span>
+          <span class="stat-method">node bin/agentcheck.js check . · 35 files</span>
         </div>
         <div class="stat">
           <span class="stat-value pass">0</span>
-          <span class="stat-label">Leaks across 49 scanned files</span>
+          <span class="stat-label">Leaks across 50 scanned files</span>
           <span class="stat-method">scripts/leak-check.mjs · 0 hits</span>
         </div>
       </div>
@@ -788,7 +792,7 @@ npm install --save-dev ./themose-agentcheck-0.1.0.tgz</code></pre>
 No findings.
 
 Summary: 0 errors, 0 warnings, 0 info
-Coverage: 34 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
+Coverage: 35 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
             <p class="step-note">Real output, <code>Project:</code> path line omitted.</p>
           </div>
         </li>
@@ -843,7 +847,7 @@ Coverage: 34 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
       </div>
       <ul class="limit-list">
         <li><strong>Hosted CI is blocked by account billing.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run on 2026-12-17 could not start any step: GitHub reported an account billing problem. Local tests ran on Windows with Node.js v26.5.0 only.</li>
-        <li><strong>npm publication is skipped for now.</strong> The 2026-12-17 publish attempt for <code>@themose/agentcheck@0.1.0</code> returned EOTP (one-time password required); the maintainer chose a local-only package. Pack and install the local tarball from a checkout.</li>
+        <li><strong>npm publish skipped by owner decision 2026-12-17.</strong> The package stays local: install from a checkout or install the packed tarball. The earlier 2026-12-17 EOTP attempt is history only.</li>
         <li><strong>Static checks only.</strong> AgentCheck does not run agents, tools, package scripts, MCP servers or skill instructions, and makes no network requests.</li>
         <li><strong>No semantic or graph analysis.</strong> Instruction contradiction checks, workflow semantics, dependency graph reachability and cycles, incremental scans and model-assisted review are not implemented.</li>
         <li><strong>Bounded format support.</strong> Python covers <code>requirements*.txt</code> only; <code>pyproject.toml</code>, <code>Pipfile</code> and lockfiles are not parsed. JSON Schema validation is a subset: object root, <code>properties</code>, <code>required</code> and basic nested types.</li>
