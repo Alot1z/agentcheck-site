@@ -697,15 +697,15 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
   <section id="numbers" aria-labelledby="numbers-title">
     <div class="wrap">
       <div class="section-head">
-        <p class="eyebrow">Measured 2026-12-17 · Node.js v26.5.0 · Windows</p>
-        <h2 id="numbers-title">Numbers from this PC, with the command behind each one.</h2>
+        <p class="eyebrow">Measured 2026-12-17 · Node.js 18.20.8–26.15.1 · Windows 10 + Ubuntu 24.04.5 (WSL 2)</p>
+        <h2 id="numbers-title">Numbers from local runs, with the command behind each one.</h2>
         <p>Every value below came from a local run recorded in the repository evidence. No estimates.</p>
       </div>
       <div class="numbers">
         <div class="stat">
-          <span class="stat-value pass">33/33</span>
+          <span class="stat-value pass">39/39</span>
           <span class="stat-label">Tests pass, 0 fail, 0 skipped</span>
-          <span class="stat-method">node --test</span>
+          <span class="stat-method">node --test · 8/8 matrix rows</span>
         </div>
         <div class="stat">
           <span class="stat-value">17</span>
@@ -720,12 +720,12 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
         <div class="stat">
           <span class="stat-value">0</span>
           <span class="stat-label">Findings on the repository self-check</span>
-          <span class="stat-method">node bin/agentcheck.js check . · 35 files</span>
+          <span class="stat-method">node bin/agentcheck.js check . · 49 files</span>
         </div>
         <div class="stat">
           <span class="stat-value pass">0</span>
-          <span class="stat-label">Leaks across 50 scanned files</span>
-          <span class="stat-method">scripts/leak-check.mjs · 0 hits</span>
+          <span class="stat-label">Leaks across 64 scanned files</span>
+          <span class="stat-method">node scripts/leak-check.mjs --git · 0 hits</span>
         </div>
       </div>
     </div>
@@ -792,7 +792,7 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
 No findings.
 
 Summary: 0 errors, 0 warnings, 0 info
-Coverage: 35 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
+Coverage: 49 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
             <p class="step-note">Real output, <code>Project:</code> path line omitted.</p>
           </div>
         </li>
@@ -846,7 +846,7 @@ Coverage: 35 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
         <p>A clean report is not a runtime safety guarantee. These gaps are known and written down in the repository.</p>
       </div>
       <ul class="limit-list">
-        <li><strong>Hosted CI is blocked by account billing.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run on 2026-12-17 could not start any step: GitHub reported an account billing problem. Local tests ran on Windows with Node.js v26.5.0 only.</li>
+        <li><strong>Hosted CI is blocked by account billing.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run on 2026-12-17 could not start any step: GitHub reported an account billing problem. A local matrix passed 8/8 rows on Windows 10 and Ubuntu 24.04.5 LTS (WSL 2) with Node.js 18.20.8, 22.24.0, 24.24.0 and 26.15.1; macOS was not run locally.</li>
         <li><strong>npm publish skipped by owner decision 2026-12-17.</strong> The package stays local: install from a checkout or install the packed tarball. The earlier 2026-12-17 EOTP attempt is history only.</li>
         <li><strong>Static checks only.</strong> AgentCheck does not run agents, tools, package scripts, MCP servers or skill instructions, and makes no network requests.</li>
         <li><strong>No semantic or graph analysis.</strong> Instruction contradiction checks, workflow semantics, dependency graph reachability and cycles, incremental scans and model-assisted review are not implemented.</li>
