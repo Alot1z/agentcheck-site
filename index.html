@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentCheck — static checks for AI-agent projects</title>
-<meta name="description" content="AgentCheck is a local static validator for AI-agent projects. It checks instructions, skills, MCP configuration, tool contracts, execution limits and dependencies without running your project.">
+<meta name="description" content="AgentCheck is a local static validator for AI-agent projects. It checks instructions, skills, MCP configuration, tool contracts, execution limits, dependencies and an opt-in incremental cache without running your project.">
 <meta name="color-scheme" content="light dark">
 <style>
 :root {
@@ -704,7 +704,7 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
       </div>
       <div class="numbers">
         <div class="stat">
-          <span class="stat-value pass">99/99</span>
+          <span class="stat-value pass">107/107</span>
           <span class="stat-label">Tests pass, 0 fail, 0 skipped</span>
           <span class="stat-method">node --test · 8/8 matrix rows</span>
         </div>
@@ -714,19 +714,24 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
           <span class="stat-method">AC001–AC006 · AC010–AC026 · AC030–AC055 · AC900</span>
         </div>
         <div class="stat">
-          <span class="stat-value">35</span>
+          <span class="stat-value">37</span>
           <span class="stat-label">Files in the packed tarball</span>
           <span class="stat-method">offline install · CLI exits 0 and 1 · API import passed</span>
         </div>
         <div class="stat">
           <span class="stat-value">0</span>
           <span class="stat-label">Findings on the repository self-check</span>
-          <span class="stat-method">node bin/agentcheck.js check . · 76 files</span>
+          <span class="stat-method">node bin/agentcheck.js check . · 81 files</span>
         </div>
         <div class="stat">
           <span class="stat-value pass">0</span>
-          <span class="stat-label">Leaks across 275 scanned files</span>
+          <span class="stat-label">Leaks across 284 scanned files</span>
           <span class="stat-method">node scripts/leak-check.mjs --git · 0 hits</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">5.84×</span>
+          <span class="stat-label">Warm incremental cache speedup</span>
+          <span class="stat-method">large repository · equal findings · 5.51× after mtime touch</span>
         </div>
       </div>
     </div>
@@ -736,7 +741,7 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Building blocks</p>
-        <h2 id="checks-title">Seven static checks, one pass over the project.</h2>
+        <h2 id="checks-title">Eight static checks, one pass over the project.</h2>
         <p>Rules run over an in-memory inventory. Files, scripts, MCP commands and skill instructions stay data and are never executed.</p>
       </div>
       <div class="blocks">
@@ -775,6 +780,11 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
           <p>Checks instruction and skill contradictions, near-duplicates, path/command/agent/skill references, stale machine paths, skill trigger collisions, short descriptions and frontmatter typos; validates workflow step keys, npm scripts, third-party action SHAs, permissions, shells, secrets and timeouts; scans redacted secrets, supply-chain facts and prompt-injection surfaces; builds a bounded typed project graph for dependency cycles, orphan skills/scripts, unused or missing npm dependencies, duplicate dependency versions, unreachable configs, entry-point reachability and config-to-code links. Every finding, graph node and graph edge carries a stable evidence record with artifact SHA-256, line span, parser name and version, checked facts, explicit not-checked facts and bounded output.</p>
           <div class="chips"><span class="chip">AC030</span><span class="chip">AC031</span><span class="chip">AC032</span><span class="chip">AC033</span><span class="chip">AC034</span><span class="chip">AC035</span><span class="chip">AC036</span><span class="chip">AC037</span><span class="chip">AC038</span><span class="chip">AC039</span><span class="chip">AC040</span><span class="chip">AC041</span><span class="chip">AC042</span><span class="chip">AC043</span><span class="chip">AC044</span><span class="chip">AC045</span><span class="chip">AC046</span><span class="chip">AC047</span><span class="chip">AC048</span><span class="chip">AC050</span><span class="chip">AC051</span><span class="chip">AC052</span><span class="chip">AC053</span><span class="chip">AC054</span><span class="chip">AC055</span></div>
         </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">08</span><h3>Incremental cache</h3></div>
+          <p>Opt-in state lives in <code>.agentcheck-cache/state.json</code> (gitignored and skipped by the leak scan). <code>--changed-only</code> compares mtimes then SHA-256 hashes, reuses cached findings for unchanged files and mtime-only touches, and with <code>--since &lt;git-ref&gt;</code> adds local <code>git diff</code> paths. Content changes record changed files plus direct graph neighbours, then conservatively recompute before replacing state. Config or rule-version changes invalidate all entries; corrupt state is deleted with a stderr note and a full scan; <code>--no-cache</code> bypasses the cache.</p>
+          <div class="chips"><span class="chip">--cache</span><span class="chip">--changed-only</span><span class="chip">--since</span><span class="chip">--no-cache</span></div>
+        </article>
       </div>
     </div>
   </section>
@@ -798,8 +808,8 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
 No findings.
 
 Summary: 0 errors, 0 warnings, 0 info
-Coverage: 76 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers
-Graph: 140 nodes, 173 edges</pre>
+Coverage: 81 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers
+Graph: 149 nodes, 185 edges</pre>
             <p class="step-note">Real output, <code>Project:</code> path line omitted.</p>
           </div>
         </li>
@@ -842,6 +852,16 @@ Graph: 140 nodes, 173 edges</pre>
             <p class="step-note">Real JSON excerpt; <code>root</code>, <code>configuration</code>, <code>coverage</code> and <code>diagnostics</code> keys are trimmed for layout. Exit code 2 means invalid arguments, invalid configuration or a scan error.</p>
           </div>
         </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">4</span>
+          <div>
+            <h3>Repeat scans with the cache</h3>
+            <p>Opt in to local cache state to reuse findings when files are unchanged.</p>
+            <pre class="snippet">node bin/agentcheck.js check . --cache --changed-only</pre>
+            <pre class="snippet">node bin/agentcheck.js check . --cache --changed-only --since HEAD</pre>
+            <p class="step-note">Results stay equal to a full scan; <code>--no-cache</code> forces a full scan. Cache state is stored in <code>.agentcheck-cache/</code> and ignored by Git.</p>
+          </div>
+        </li>
       </ol>
     </div>
   </section>
@@ -857,7 +877,8 @@ Graph: 140 nodes, 173 edges</pre>
         <li><strong>Hosted CI is blocked by account billing.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run on 2026-12-17 could not start any step: GitHub reported an account billing problem. A local matrix passed 8/8 rows on Windows 10 and Ubuntu 24.04.5 LTS (WSL 2) with Node.js 18.20.8, 22.24.0, 24.24.0 and 26.15.1; macOS was not run locally.</li>
         <li><strong>npm publish skipped by owner decision 2026-12-17.</strong> The package stays local: install from a checkout or install the packed tarball. The earlier 2026-12-17 EOTP attempt is history only.</li>
         <li><strong>Static checks only.</strong> AgentCheck does not run agents, tools, package scripts, MCP servers or skill instructions, and makes no network requests.</li>
-        <li><strong>Static checks, not runtime proof.</strong> P4 semantic rules cover contradiction and near-duplicate candidates, instruction/skill references, stale machine paths, skill metadata and triggers, workflow structure, redacted secret patterns, supply-chain facts and prompt-injection surfaces. P5 adds a bounded static graph with AC050–AC055 cycles, orphan skills/scripts, unused or missing npm dependencies, duplicate dependency versions, unreachable configs, E4 entry-point facts, E5 config-to-code links and light module imports/symbols. Full tree-sitter parsing and call graphs stay in P13, and later P7 items, incremental scans and model-assisted review remain not implemented. Static checks do not execute code or workflows, inspect external secret stores or prove runtime behavior.</li>
+        <li><strong>Static checks, not runtime proof.</strong> P4 semantic rules cover contradiction and near-duplicate candidates, instruction/skill references, stale machine paths, skill metadata and triggers, workflow structure, redacted secret patterns, supply-chain facts and prompt-injection surfaces. P5 adds a bounded static graph with AC050–AC055 cycles, orphan skills/scripts, unused or missing npm dependencies, duplicate dependency versions, unreachable configs, E4 entry-point facts, E5 config-to-code links and light module imports/symbols. Full tree-sitter parsing and call graphs stay in P13; full incremental patching of global graph rules on content edits, later P7 items and model-assisted review remain not implemented. Static checks do not execute code or workflows, inspect external secret stores or prove runtime behavior.</li>
+        <li><strong>Incremental cache scope.</strong> The opt-in cache speeds up repeat scans and mtime-only touches. Content changes identify changed files and direct graph neighbours, then run a conservative full recompute before replacing state so cross-file graph rules stay equal. Corrupt, missing or unreadable state is deleted with a stderr note and a full scan; config-hash, rule-set version, cache version and schema changes invalidate everything. Cache state is local, gitignored and skipped by the leak scan.</li>
         <li><strong>Bounded format support.</strong> Dependency parsers cover npm, Python requirements, <code>pyproject.toml</code>, <code>Pipfile</code>, Poetry and uv locks, Node lockfiles and workspaces, <code>go.mod</code>, <code>Cargo.toml</code>, <code>composer.json</code> and <code>Gemfile</code> for inventory and syntax diagnostics. They do not resolve versions, build transitive graphs or query registries. JSON Schema validation is a widened bounded subset (arrays, enum, const, additionalProperties, anyOf/oneOf, bounds); <code>format</code> is ignored.</li>
         <li><strong>Discovery policy.</strong> Root and nested <code>.gitignore</code> and <code>.ignore</code> rules plus config <code>ignorePatterns</code> are parsed with negation, directory-only and anchored forms. Hidden folders are skipped except <code>.agents</code>, <code>.claude</code>, <code>.github</code>, <code>.cursor</code> and <code>.vscode</code>. Symlinks and junctions are skipped by default; <code>--follow-links</code> follows only in-root targets with a realpath visited set, skips loops with AC026 info and caps followed links at 50. Default caps: 5,000 files, 20,000 entries, depth 12, 1 MiB per file and 25 MiB total. Reaching a cap emits AC019.</li>
       </ul>
