@@ -703,28 +703,28 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
       </div>
       <div class="numbers">
         <div class="stat">
-          <span class="stat-value pass">77/77</span>
+          <span class="stat-value pass">89/89</span>
           <span class="stat-label">Tests pass, 0 fail, 0 skipped</span>
           <span class="stat-method">node --test · 8/8 matrix rows</span>
         </div>
         <div class="stat">
-          <span class="stat-value">24</span>
+          <span class="stat-value">43</span>
           <span class="stat-label">Rule IDs in the catalogue</span>
-          <span class="stat-method">AC001–AC006 · AC010–AC026 · AC900</span>
+          <span class="stat-method">AC001–AC006 · AC010–AC026 · AC030–AC048 · AC900</span>
         </div>
         <div class="stat">
-          <span class="stat-value">25</span>
+          <span class="stat-value">32</span>
           <span class="stat-label">Files in the packed tarball</span>
           <span class="stat-method">offline install · CLI exits 0 and 1 · API import passed</span>
         </div>
         <div class="stat">
           <span class="stat-value">0</span>
           <span class="stat-label">Findings on the repository self-check</span>
-          <span class="stat-method">node bin/agentcheck.js check . · 64 files</span>
+          <span class="stat-method">node bin/agentcheck.js check . · 72 files</span>
         </div>
         <div class="stat">
           <span class="stat-value pass">0</span>
-          <span class="stat-label">Leaks across 150 scanned files</span>
+          <span class="stat-label">Leaks across 227 scanned files</span>
           <span class="stat-method">node scripts/leak-check.mjs --git · 0 hits</span>
         </div>
       </div>
@@ -735,7 +735,7 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Building blocks</p>
-        <h2 id="checks-title">Six static checks, one pass over the project.</h2>
+        <h2 id="checks-title">Seven static checks, one pass over the project.</h2>
         <p>Rules run over an in-memory inventory. Files, scripts, MCP commands and skill instructions stay data and are never executed.</p>
       </div>
       <div class="blocks">
@@ -768,6 +768,11 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
           <div class="block-top"><span class="block-num">06</span><h3>Dependencies, scripts, coverage</h3></div>
           <p>Checks npm ranges and scripts; Python requirements, <code>pyproject.toml</code>, <code>Pipfile</code>, Poetry and uv locks; Node lockfiles and workspaces; <code>go.mod</code>, <code>Cargo.toml</code>, <code>composer.json</code> and <code>Gemfile</code>; malformed and unsupported dependency syntax; scan bounds and configuration integrity.</p>
           <div class="chips"><span class="chip">AC017</span><span class="chip">AC018</span><span class="chip">AC019</span><span class="chip">AC020</span><span class="chip">AC021</span><span class="chip">AC022</span><span class="chip">AC023</span><span class="chip">AC024</span><span class="chip">AC025</span><span class="chip">AC026</span><span class="chip">AC900</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">07</span><h3>Semantic checks and evidence</h3></div>
+          <p>Checks instruction and skill contradictions, near-duplicates, path/command/agent/skill references, stale machine paths, skill trigger collisions, short descriptions and frontmatter typos; validates workflow step keys, npm scripts, third-party action SHAs, permissions, shells, secrets and timeouts; scans redacted secrets, supply-chain facts and prompt-injection surfaces. Every finding carries a stable evidence record with artifact SHA-256, line span, parser name and version, checked facts, explicit not-checked facts and bounded output.</p>
+          <div class="chips"><span class="chip">AC030</span><span class="chip">AC031</span><span class="chip">AC032</span><span class="chip">AC033</span><span class="chip">AC034</span><span class="chip">AC035</span><span class="chip">AC036</span><span class="chip">AC037</span><span class="chip">AC038</span><span class="chip">AC039</span><span class="chip">AC040</span><span class="chip">AC041</span><span class="chip">AC042</span><span class="chip">AC043</span><span class="chip">AC044</span><span class="chip">AC045</span><span class="chip">AC046</span><span class="chip">AC047</span><span class="chip">AC048</span></div>
         </article>
       </div>
     </div>
@@ -849,7 +854,7 @@ Coverage: 64 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
         <li><strong>Hosted CI is blocked by account billing.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run on 2026-12-17 could not start any step: GitHub reported an account billing problem. A local matrix passed 8/8 rows on Windows 10 and Ubuntu 24.04.5 LTS (WSL 2) with Node.js 18.20.8, 22.24.0, 24.24.0 and 26.15.1; macOS was not run locally.</li>
         <li><strong>npm publish skipped by owner decision 2026-12-17.</strong> The package stays local: install from a checkout or install the packed tarball. The earlier 2026-12-17 EOTP attempt is history only.</li>
         <li><strong>Static checks only.</strong> AgentCheck does not run agents, tools, package scripts, MCP servers or skill instructions, and makes no network requests.</li>
-        <li><strong>No semantic or graph analysis.</strong> Instruction contradiction checks, workflow semantics (YAML is parsed for syntax only), dependency graph reachability and cycles, incremental scans and model-assisted review are not implemented.</li>
+        <li><strong>Static checks, not runtime proof.</strong> P4 semantic rules cover contradiction and near-duplicate candidates, instruction/skill references, stale machine paths, skill metadata and triggers, workflow structure, redacted secret patterns, supply-chain facts and prompt-injection surfaces. They do not execute code or workflows, inspect external secret stores or prove runtime behavior. Dependency graph reachability and cycles, later P5/P7 items, incremental scans and model-assisted review remain not implemented.</li>
         <li><strong>Bounded format support.</strong> Dependency parsers cover npm, Python requirements, <code>pyproject.toml</code>, <code>Pipfile</code>, Poetry and uv locks, Node lockfiles and workspaces, <code>go.mod</code>, <code>Cargo.toml</code>, <code>composer.json</code> and <code>Gemfile</code> for inventory and syntax diagnostics. They do not resolve versions, build transitive graphs or query registries. JSON Schema validation is a widened bounded subset (arrays, enum, const, additionalProperties, anyOf/oneOf, bounds); <code>format</code> is ignored.</li>
         <li><strong>Discovery policy.</strong> Root and nested <code>.gitignore</code> and <code>.ignore</code> rules plus config <code>ignorePatterns</code> are parsed with negation, directory-only and anchored forms. Hidden folders are skipped except <code>.agents</code>, <code>.claude</code>, <code>.github</code>, <code>.cursor</code> and <code>.vscode</code>. Symlinks and junctions are skipped by default; <code>--follow-links</code> follows only in-root targets with a realpath visited set, skips loops with AC026 info and caps followed links at 50. Default caps: 5,000 files, 20,000 entries, depth 12, 1 MiB per file and 25 MiB total. Reaching a cap emits AC019.</li>
       </ul>
