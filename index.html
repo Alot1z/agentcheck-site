@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentCheck — static checks for AI-agent projects</title>
+<meta name="description" content="AgentCheck is a local static validator for AI-agent projects. It checks instructions, skills, MCP configuration, tool contracts, execution limits and dependencies without running your project.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg: #f4f1e8;
+  --paper: #fffdf7;
+  --paper-2: #faf7ee;
+  --ink: #15140f;
+  --muted: #595447;
+  --line: #d8d1bf;
+  --line-strong: #b6ad96;
+  --pass: #156039;
+  --fail: #a1261d;
+  --warn: #7a4a00;
+  --accent: #1a5a3a;
+  --accent-ink: #ffffff;
+  --code-bg: #11110f;
+  --code-ink: #f4f0e3;
+  --code-muted: #bdb7a7;
+  --code-pass: #7ee2a0;
+  --code-fail: #ff9389;
+  --code-warn: #ffc86b;
+  --focus: #1b4fd6;
+  --shadow: 0 18px 50px rgba(38, 31, 12, 0.12);
+  --radius: 14px;
+  --mono: ui-monospace, "Cascadia Code", "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html[data-theme="dark"] {
+  --bg: #0d0d0b;
+  --paper: #171713;
+  --paper-2: #1d1c17;
+  --ink: #f3efe2;
+  --muted: #b8b1a0;
+  --line: #2c2a22;
+  --line-strong: #4a4638;
+  --pass: #6fd692;
+  --fail: #ff8f84;
+  --warn: #f4bd5f;
+  --accent: #6fd692;
+  --accent-ink: #0d0d0b;
+  --focus: #8ab4ff;
+  --shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --bg: #0d0d0b;
+    --paper: #171713;
+    --paper-2: #1d1c17;
+    --ink: #f3efe2;
+    --muted: #b8b1a0;
+    --line: #2c2a22;
+    --line-strong: #4a4638;
+    --pass: #6fd692;
+    --fail: #ff8f84;
+    --warn: #f4bd5f;
+    --accent: #6fd692;
+    --accent-ink: #0d0d0b;
+    --focus: #8ab4ff;
+    --shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  background: var(--paper);
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  z-index: 20;
+}
+.skip:focus { left: 12px; }
+.wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 32px);
+}
+.mono { font-family: var(--mono); }
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+.eyebrow strong { color: var(--ink); font-weight: 600; }
+
+/* Header */
+.site-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  min-height: 64px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -0.01em;
+  margin-right: auto;
+  min-height: 44px;
+}
+.mark { width: 30px; height: 30px; flex: none; color: var(--ink); }
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.nav a {
+  text-decoration: none;
+  font-size: 14px;
+  padding: 10px 11px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.nav a:hover { color: var(--ink); background: var(--paper-2); }
+.nav a.install-link {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  padding: 10px 16px;
+  margin-left: 6px;
+}
+.nav a.install-link:hover { background: var(--ink); color: var(--bg); }
+.theme-toggle {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--paper-2); }
+
+/* Hero */
+.hero { padding: clamp(36px, 6vw, 72px) 0 clamp(30px, 5vw, 54px); }
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: clamp(26px, 4vw, 48px);
+  align-items: start;
+}
+h1 {
+  font-family: var(--serif);
+  font-size: clamp(34px, 5vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+.lede {
+  font-size: clamp(16px, 1.7vw, 18px);
+  color: var(--muted);
+  max-width: 54ch;
+  margin: 0 0 22px;
+}
+.lede strong { color: var(--ink); font-weight: 600; }
+.command-card {
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin: 0 0 16px;
+}
+.command-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.command-body {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+.command-body pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.copy-btn {
+  appearance: none;
+  border: 0;
+  border-left: 1px solid #2b2a24;
+  background: #1b1b17;
+  color: var(--code-ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  padding: 0 16px;
+  min-width: 78px;
+  min-height: 44px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  align-self: stretch;
+}
+.copy-btn:hover { background: #27261f; }
+.copy-btn.copied { color: var(--code-pass); }
+.copy-btn svg { width: 15px; height: 15px; flex: none; }
+.command-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  margin: 14px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+.pill {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Terminal window */
+.figure { margin: 0; }
+.terminal {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: var(--radius);
+  border: 1px solid #2a2922;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #26251f;
+  background: #181814;
+}
+.dots { display: inline-flex; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #3b392f; }
+.dot.pass { background: #4f9d6e; }
+.dot.fail { background: #b8564c; }
+.term-title {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #d6d0bf;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exit-tag {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--code-fail);
+  border: 1px solid #5d2c28;
+  background: #2a1614;
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.terminal pre {
+  margin: 0;
+  padding: 16px 18px 18px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.72;
+  tab-size: 2;
+}
+.t-pass { color: var(--code-pass); }
+.t-fail { color: var(--code-fail); font-weight: 600; }
+.t-err { color: var(--code-fail); }
+.t-warn { color: var(--code-warn); }
+.t-dim { color: var(--code-muted); }
+.t-plain { color: var(--code-ink); }
+.figcaption {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.figcaption code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+/* Sections */
+section { padding: clamp(34px, 5vw, 60px) 0; border-top: 1px solid var(--line); }
+.section-head { margin-bottom: clamp(20px, 3vw, 32px); max-width: 68ch; }
+h2 {
+  font-family: var(--serif);
+  font-size: clamp(27px, 3.6vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.section-head p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 16px;
+  max-width: 62ch;
+}
+
+/* Numbers */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 12px;
+}
+.stat {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat-value {
+  font-family: var(--mono);
+  font-size: clamp(26px, 3.2vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.stat-value.pass { color: var(--pass); }
+.stat-label { font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.stat-method {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* Building blocks */
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+  gap: 14px;
+}
+.block {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.block-top { display: flex; align-items: baseline; gap: 10px; }
+.block-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+h3 {
+  font-family: var(--sans);
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.25;
+}
+.block p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+.chip {
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 2px 6px;
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.chip.cap { border-style: dashed; color: var(--muted); }
+
+/* Workflow */
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.step {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+  min-width: 0;
+}
+.step > div { min-width: 0; }
+.block, .limit-list li, .stat, .snippet, .terminal, .command-card, .figure { min-width: 0; max-width: 100%; }
+.step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+  background: var(--paper-2);
+}
+.step h3 { margin-bottom: 6px; }
+.step p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; }
+.snippet {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  margin: 0;
+}
+.snippet + .snippet { margin-top: 8px; }
+.snippet .c-dim { color: var(--code-muted); }
+.snippet .c-pass { color: var(--code-pass); }
+.snippet .c-fail { color: var(--code-fail); }
+.snippet .c-warn { color: var(--code-warn); }
+.step-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+
+/* Limits */
+.limit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px 18px;
+}
+.limit-list li {
+  position: relative;
+  padding: 14px 16px 14px 40px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.limit-list li::before {
+  content: "×";
+  position: absolute;
+  left: 15px;
+  top: 12px;
+  color: var(--fail);
+  font-family: var(--mono);
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.limit-list strong { color: var(--ink); font-weight: 600; }
+.limit-list code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: var(--ink);
+}
+
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 34px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.footer-brand { display: flex; gap: 10px; align-items: center; color: var(--ink); font-family: var(--serif); font-size: 18px; font-weight: 700; }
+.footer-brand .mark { width: 24px; height: 24px; }
+.footer-text { max-width: 62ch; margin: 0; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 0; padding: 0; list-style: none; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; text-underline-offset: 3px; }
+.footer-note { margin: 14px 0 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em; color: var(--muted); }
+
+@media (max-width: 920px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .terminal pre { font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .site-header { position: static; }
+  .header-inner { padding: 8px 0; }
+  .brand { font-size: 19px; }
+  .nav { order: 3; width: 100%; border-top: 1px solid var(--line); padding-top: 4px; }
+  .nav a { padding: 10px 10px; }
+  .nav a.install-link { margin-left: 0; }
+  .theme-toggle { margin-left: auto; }
+  .hero { padding-top: 26px; }
+  .command-body { flex-direction: column; }
+  .copy-btn { border-left: 0; border-top: 1px solid #2b2a24; min-height: 44px; }
+  .step { grid-template-columns: 1fr; gap: 8px; }
+  .step-num { width: 32px; height: 32px; }
+  .terminal pre { font-size: 11.5px; padding: 13px 12px; }
+  .command-body pre { font-size: 12px; padding: 13px 12px; }
+  h1 { font-size: clamp(31px, 9vw, 40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+@media print {
+  .site-header, .theme-toggle, .copy-btn, .nav { display: none !important; }
+  body { background: #fff; color: #000; }
+  .terminal, .snippet, .command-body { background: #fff; color: #000; border: 1px solid #000; }
+  .t-pass, .t-fail, .t-err, .t-warn, .t-dim, .t-plain, .snippet span { color: #000 !important; }
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="AgentCheck home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#2e9d60" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>AgentCheck</span>
+    </a>
+    <nav class="nav" aria-label="Page sections">
+      <a href="#checks">Checks</a>
+      <a href="#numbers">Numbers</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#limits">Limits</a>
+      <a class="install-link" href="#install">Install</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme">Dark mode</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title" style="border-top:0">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><strong>AgentCheck</strong> · static validator · 0.1.0 · MIT</p>
+        <h1 id="hero-title">Check the files that describe an agent, before you run the agent.</h1>
+        <p class="lede">AgentCheck reads instructions, skills, MCP configuration, tool contracts, execution limits, dependencies and scripts. It reports each finding with a <strong>rule ID, file line and fix</strong>. It never runs your project.</p>
+        <div class="command-card" id="install">
+          <div class="command-head">
+            <span>Install from a checkout</span>
+            <span>Node.js &gt;= 18</span>
+          </div>
+          <div class="command-body">
+            <pre><code id="install-code">npm pack
+npm install --save-dev ./themose-agentcheck-0.1.0.tgz</code></pre>
+            <button class="copy-btn" type="button" data-copy="install-code" data-status="install-status" aria-label="Copy install commands">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+        <span class="copy-status" id="install-status" role="status" aria-live="polite"></span>
+        <p class="command-note">npm registry publication is pending. The implementation is private; this page is presentation only.</p>
+        <p class="meta-line">
+          <span class="pill">Node.js &gt;= 18</span>
+          <span class="pill">0 runtime dependencies</span>
+          <span class="pill">MIT license</span>
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="terminal" aria-label="Real AgentCheck CLI output for the invalid-agent fixture">
+          <div class="terminal-bar">
+            <span class="dots" aria-hidden="true"><span class="dot fail"></span><span class="dot"></span><span class="dot pass"></span></span>
+            <span class="term-title">agentcheck check test/fixtures/invalid-agent</span>
+            <span class="exit-tag">exit 1</span>
+          </div>
+          <pre><span class="t-fail">AgentCheck 0.1.0  FAILED</span>
+
+<span class="t-warn">WARNING AC006 AGENTS.md:3  Broken or out-of-root local link</span>
+  Local Markdown link "./missing.md" does not resolve to a regular file inside the project.
+<span class="t-err">ERROR AC010 agentcheck.config.json:1  Agent instructions reference is invalid</span>
+<span class="t-err">ERROR AC011 agentcheck.config.json:1  Tool contract is incomplete</span>
+<span class="t-err">ERROR AC012 agentcheck.config.json:1  Duplicate tool name</span>
+<span class="t-err">ERROR AC013 agentcheck.config.json:1  Privileged tool permission is not allowlisted</span>
+<span class="t-warn">WARNING AC014 agentcheck.config.json:1  Side effects do not require approval</span>
+<span class="t-warn">WARNING AC014 agentcheck.config.json:1  Execution permits unrestricted network access</span>
+<span class="t-dim">  ...</span>
+
+<span class="t-dim">Summary: 9 errors, 3 warnings, 0 info</span>
+<span class="t-dim">Coverage: 2 files, 1 instruction files, 0 skills, 2 tools, 0 MCP servers</span></pre>
+        </div>
+        <figcaption class="figcaption">Real CLI output excerpt from the repository fixture. The <code>Project:</code> line, which prints an absolute path, is omitted; five diagnostic lines are trimmed. Measured 2026-12-17 on Node.js v26.5.0.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="numbers" aria-labelledby="numbers-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Measured 2026-12-17 · Node.js v26.5.0 · Windows</p>
+        <h2 id="numbers-title">Numbers from this PC, with the command behind each one.</h2>
+        <p>Every value below came from a local run recorded in the repository evidence. No estimates.</p>
+      </div>
+      <div class="numbers">
+        <div class="stat">
+          <span class="stat-value pass">33/33</span>
+          <span class="stat-label">Tests pass, 0 fail, 0 skipped</span>
+          <span class="stat-method">node --test</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">17</span>
+          <span class="stat-label">Rule IDs in the catalogue</span>
+          <span class="stat-method">AC001–AC006 · AC010–AC019 · AC900</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">13</span>
+          <span class="stat-label">Files in the packed tarball</span>
+          <span class="stat-method">offline install · CLI exits 0 and 1 · API import passed</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value">0</span>
+          <span class="stat-label">Findings on the repository self-check</span>
+          <span class="stat-method">node bin/agentcheck.js check . · 34 files</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value pass">0</span>
+          <span class="stat-label">Leaks across 49 scanned files</span>
+          <span class="stat-method">scripts/leak-check.mjs · 0 hits</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="checks" aria-labelledby="checks-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Building blocks</p>
+        <h2 id="checks-title">Six static checks, one pass over the project.</h2>
+        <p>Rules run over an in-memory inventory. Files, scripts, MCP commands and skill instructions stay data and are never executed.</p>
+      </div>
+      <div class="blocks">
+        <article class="block">
+          <div class="block-top"><span class="block-num">01</span><h3>Bounded discovery</h3></div>
+          <p>Walks the project root with fixed limits. Skips symlinks, junctions and dependency or generated directories before any file is read.</p>
+          <div class="chips"><span class="chip cap">5,000 files</span><span class="chip cap">depth 12</span><span class="chip cap">1 MiB / file</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">02</span><h3>Instructions and skills</h3></div>
+          <p>Finds recognized instruction files and <code>SKILL.md</code> metadata. Flags empty files, broken local Markdown links, missing frontmatter fields and duplicate skill names.</p>
+          <div class="chips"><span class="chip">AC001</span><span class="chip">AC002</span><span class="chip">AC005</span><span class="chip">AC006</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">03</span><h3>MCP configuration</h3></div>
+          <p>Checks stdio or URL transport, args, env and header shapes, and HTTPS for remote hosts. Literal credentials are reported by key name only and redacted.</p>
+          <div class="chips"><span class="chip">AC003</span><span class="chip">AC004</span><span class="chip">AC015</span><span class="chip">AC016</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">04</span><h3>References and tool contracts</h3></div>
+          <p>Resolves instruction paths, skill names and tool names inside the project. Validates object input and output schemas, permissions, side-effect class and timeout.</p>
+          <div class="chips"><span class="chip">AC010</span><span class="chip">AC011</span><span class="chip">AC012</span><span class="chip">AC013</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">05</span><h3>Execution limits</h3></div>
+          <p>Checks timeout, retry ceiling, network policy and host allowlist, permission allowlist and approval flag. A tool timeout cannot exceed the project timeout.</p>
+          <div class="chips"><span class="chip">AC014</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">06</span><h3>Dependencies, scripts, coverage</h3></div>
+          <p>Checks npm ranges, Python <code>requirements*.txt</code> specifiers and includes, declared agent dependencies, missing npm script references, scan bounds and configuration integrity.</p>
+          <div class="chips"><span class="chip">AC017</span><span class="chip">AC018</span><span class="chip">AC019</span><span class="chip">AC900</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="workflow" aria-labelledby="workflow-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">One real workflow</p>
+        <h2 id="workflow-title">Run it like a typecheck. Read the exit code in CI.</h2>
+        <p>These commands and excerpts were run from the repository root. Output paths are relative to the project root.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <div>
+            <h3>Check the project</h3>
+            <p>One command returns text output and exit code 0 when nothing meets the error threshold.</p>
+            <pre class="snippet">node bin/agentcheck.js check .</pre>
+            <pre class="snippet"><span class="c-pass">AgentCheck 0.1.0  PASSED</span>
+
+No findings.
+
+Summary: 0 errors, 0 warnings, 0 info
+Coverage: 34 files, 1 instruction files, 0 skills, 0 tools, 0 MCP servers</pre>
+            <p class="step-note">Real output, <code>Project:</code> path line omitted.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <div>
+            <h3>Catch a broken contract</h3>
+            <p>A missing instruction file, unknown skill, duplicate tool and invalid limits fail with exit code 1 and exact file lines.</p>
+            <pre class="snippet">node bin/agentcheck.js check test/fixtures/invalid-agent</pre>
+            <pre class="snippet"><span class="c-fail">AgentCheck 0.1.0  FAILED</span>
+
+<span class="c-warn">WARNING AC006 AGENTS.md:3  Broken or out-of-root local link</span>
+<span class="c-fail">ERROR AC010 agentcheck.config.json:1  Agent instructions reference is invalid</span>
+<span class="c-dim">...</span>
+<span class="c-dim">Summary: 9 errors, 3 warnings, 0 info</span>
+<span class="c-dim">Coverage: 2 files, 1 instruction files, 0 skills, 2 tools, 0 MCP servers</span></pre>
+          </div>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <div>
+            <h3>Feed a CI gate</h3>
+            <p>Ask for the versioned JSON report and raise the threshold with <code>--fail-on warning</code> or <code>--fail-on info</code>.</p>
+            <pre class="snippet">node bin/agentcheck.js check test/fixtures/invalid-agent --format json</pre>
+            <pre class="snippet">{
+  "schemaVersion": "agentcheck.report/v1",
+  "tool": {
+    "name": "@themose/agentcheck",
+    "version": "0.1.0"
+  },
+  "status": "failed",
+  "summary": {
+    "errors": 9,
+    "warnings": 3,
+    "info": 0,
+    "total": 12
+  }
+}</pre>
+            <p class="step-note">Real JSON excerpt; <code>root</code>, <code>configuration</code>, <code>coverage</code> and <code>diagnostics</code> keys are trimmed for layout. Exit code 2 means invalid arguments, invalid configuration or a scan error.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="limits" aria-labelledby="limits-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Honest limits</p>
+        <h2 id="limits-title">What it does not do yet.</h2>
+        <p>A clean report is not a runtime safety guarantee. These gaps are known and written down in the repository.</p>
+      </div>
+      <ul class="limit-list">
+        <li><strong>Hosted CI is not verified yet.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run could not start: GitHub reported an account billing problem. Local tests ran on Windows with Node.js v26.5.0 only.</li>
+        <li><strong>npm publication is pending.</strong> The package is <code>@themose/agentcheck@0.1.0</code>. Until it is on the registry, pack and install the local tarball from a checkout.</li>
+        <li><strong>Static checks only.</strong> AgentCheck does not run agents, tools, package scripts, MCP servers or skill instructions, and makes no network requests.</li>
+        <li><strong>No semantic or graph analysis.</strong> Instruction contradiction checks, workflow semantics, dependency graph reachability and cycles, incremental scans and model-assisted review are not implemented.</li>
+        <li><strong>Bounded format support.</strong> Python covers <code>requirements*.txt</code> only; <code>pyproject.toml</code>, <code>Pipfile</code> and lockfiles are not parsed. JSON Schema validation is a subset: object root, <code>properties</code>, <code>required</code> and basic nested types.</li>
+        <li><strong>Fixed discovery rules.</strong> Symlinks and junctions are skipped. VCS ignore files are not parsed. Scan caps are 5,000 files, 20,000 entries, depth 12, 1 MiB per file and 25 MiB total. Reaching a cap emits AC019.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#2e9d60" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>AgentCheck</span>
+        </div>
+        <p class="footer-text">MIT License, 2026 Alot1z. Presentation only: the implementation is private and this repository holds only <code>index.html</code>, <code>.nojekyll</code> and <code>README.md</code>.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="#install">Install</a></li>
+        <li><a href="#checks">Checks</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="https://github.com/Alot1z/agentcheck-site">Page source</a></li>
+        <li><a href="https://alot1z.github.io/agentcheck-site/">Live URL</a></li>
+      </ul>
+    </div>
+    <p class="footer-note">No external requests · no fonts · no analytics · no trackers</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+  var saved = null;
+  try { saved = localStorage.getItem('agentcheck-theme'); } catch (error) {}
+  if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+  function currentTheme() {
+    var explicit = root.getAttribute('data-theme');
+    if (explicit === 'light' || explicit === 'dark') return explicit;
+    return media.matches ? 'dark' : 'light';
+  }
+  function updateToggle() {
+    if (!toggle) return;
+    var dark = currentTheme() === 'dark';
+    toggle.textContent = dark ? 'Light mode' : 'Dark mode';
+    toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+  updateToggle();
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('agentcheck-theme', next); } catch (error) {}
+      updateToggle();
+    });
+  }
+  var buttons = document.querySelectorAll('[data-copy]');
+  for (var index = 0; index < buttons.length; index += 1) {
+    buttons[index].addEventListener('click', function (event) {
+      var button = event.currentTarget;
+      var target = document.getElementById(button.getAttribute('data-copy'));
+      var status = document.getElementById(button.getAttribute('data-status'));
+      if (!target) return;
+      var text = target.textContent.trim();
+      function done() {
+        button.classList.add('copied');
+        if (status) status.textContent = 'Copied';
+        window.setTimeout(function () {
+          button.classList.remove('copied');
+          if (status) status.textContent = '';
+        }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+  }
+  function fallbackCopy(text, callback) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); } catch (error) {}
+    document.body.removeChild(area);
+    callback();
+  }
+})();
+</script>
+</body>
+</html>
