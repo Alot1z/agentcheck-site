@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentCheck — static checks for AI-agent projects</title>
-<meta name="description" content="AgentCheck is a local static validator for AI-agent projects. It checks instructions, skills, MCP configuration, tool contracts, execution limits, dependencies and an opt-in incremental cache without running your project.">
+<meta name="description" content="AgentCheck is a local static validator for AI-agent projects. It checks instructions, skills, MCP configuration, deep static checks, tool contracts, execution limits, dependencies, evidence sections and SBOM without running your project.">
 <meta name="color-scheme" content="light dark">
 <style>
 :root {
@@ -698,34 +698,34 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
   <section id="numbers" aria-labelledby="numbers-title">
     <div class="wrap">
       <div class="section-head">
-        <p class="eyebrow">Measured 2026-12-17 · Node.js 18.20.8–26.15.1 · Windows 10 + Ubuntu 24.04.5 (WSL 2)</p>
+        <p class="eyebrow">Measured 2026-12-18 · Node.js 18.20.8–26.15.1 · Windows 10 + Ubuntu 24.04.5 (WSL 2)</p>
         <h2 id="numbers-title">Numbers from local runs, with the command behind each one.</h2>
         <p>Every value below came from a local run recorded in the repository evidence. No estimates.</p>
       </div>
       <div class="numbers">
         <div class="stat">
-          <span class="stat-value pass">107/107</span>
+          <span class="stat-value pass">137/137</span>
           <span class="stat-label">Tests pass, 0 fail, 0 skipped</span>
           <span class="stat-method">node --test · 8/8 matrix rows</span>
         </div>
         <div class="stat">
-          <span class="stat-value">49</span>
+          <span class="stat-value">55</span>
           <span class="stat-label">Rule IDs in the catalogue</span>
-          <span class="stat-method">AC001–AC006 · AC010–AC026 · AC030–AC055 · AC900</span>
+          <span class="stat-method">AC001–AC006 · AC010–AC026 · AC030–AC055 · AC060–AC065 · AC900</span>
         </div>
         <div class="stat">
-          <span class="stat-value">37</span>
+          <span class="stat-value">41</span>
           <span class="stat-label">Files in the packed tarball</span>
           <span class="stat-method">offline install · CLI exits 0 and 1 · API import passed</span>
         </div>
         <div class="stat">
           <span class="stat-value">0</span>
           <span class="stat-label">Findings on the repository self-check</span>
-          <span class="stat-method">node bin/agentcheck.js check . · 81 files</span>
+          <span class="stat-method">node bin/agentcheck.js check . · 86 files</span>
         </div>
         <div class="stat">
           <span class="stat-value pass">0</span>
-          <span class="stat-label">Leaks across 284 scanned files</span>
+          <span class="stat-label">Leaks across 334 scanned files</span>
           <span class="stat-method">node scripts/leak-check.mjs --git · 0 hits</span>
         </div>
         <div class="stat">
@@ -741,7 +741,7 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Building blocks</p>
-        <h2 id="checks-title">Eight static checks, one pass over the project.</h2>
+        <h2 id="checks-title">Ten static checks, one pass over the project.</h2>
         <p>Rules run over an in-memory inventory. Files, scripts, MCP commands and skill instructions stay data and are never executed.</p>
       </div>
       <div class="blocks">
@@ -784,6 +784,16 @@ npm install ./themose-agentcheck-0.1.0.tgz</code></pre>
           <div class="block-top"><span class="block-num">08</span><h3>Incremental cache</h3></div>
           <p>Opt-in state lives in <code>.agentcheck-cache/state.json</code> (gitignored and skipped by the leak scan). <code>--changed-only</code> compares mtimes then SHA-256 hashes, reuses cached findings for unchanged files and mtime-only touches, and with <code>--since &lt;git-ref&gt;</code> adds local <code>git diff</code> paths. Content changes record changed files plus direct graph neighbours, then conservatively recompute before replacing state. Config or rule-version changes invalidate all entries; corrupt state is deleted with a stderr note and a full scan; <code>--no-cache</code> bypasses the cache.</p>
           <div class="chips"><span class="chip">--cache</span><span class="chip">--changed-only</span><span class="chip">--since</span><span class="chip">--no-cache</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">09</span><h3>Deep static checks (P7a)</h3></div>
+          <p>AC060 checks MCP command/runtime, shell metacharacters, pinning, env/header names, duplicate names, HTTPS, SSE and literal secrets by key name only. AC061 checks tool names, descriptions, object schemas, required fields and duplicates. AC062 checks timeout 1-3600 s, output and depth caps, retries ≤ 5, known permissions and auto-approving hooks. AC063 scans secrets and tracked .env outside test fixtures with a reasoned allowlist and redacted output. AC064 checks lockfile, integrity, license, wildcard, workspaces, postinstall and remote downloads. AC065 flags tasks, settings, Makefiles, npm call-outs, missing hook scripts and risky matchers.</p>
+          <div class="chips"><span class="chip">AC060</span><span class="chip">AC061</span><span class="chip">AC062</span><span class="chip">AC063</span><span class="chip">AC064</span><span class="chip">AC065</span></div>
+        </article>
+        <article class="block">
+          <div class="block-top"><span class="block-num">10</span><h3>Evidence and SBOM</h3></div>
+          <p>Every report carries evidence sections: E1 light section and command shapes, E10 token estimates, duplicates and size warnings, E11 SAFE/REVIEW/BLOCK verdict with the rules that set it, and E12 score 0-100 with weights and pass threshold 70. <code>--sbom cyclonedx</code> prints CycloneDX 1.5 JSON only, with no network and no runtime dependencies.</p>
+          <div class="chips"><span class="chip">E1 light</span><span class="chip">E10</span><span class="chip">E11</span><span class="chip">E12</span><span class="chip">--sbom cyclonedx</span></div>
         </article>
       </div>
     </div>
@@ -877,7 +887,7 @@ Graph: 149 nodes, 185 edges</pre>
         <li><strong>Hosted CI is blocked by account billing.</strong> The workflow defines 12 jobs (Node 18, 22, 24, 26 on Windows, Linux, macOS), but the first hosted run on 2026-12-17 could not start any step: GitHub reported an account billing problem. A local matrix passed 8/8 rows on Windows 10 and Ubuntu 24.04.5 LTS (WSL 2) with Node.js 18.20.8, 22.24.0, 24.24.0 and 26.15.1; macOS was not run locally.</li>
         <li><strong>npm publish skipped by owner decision 2026-12-17.</strong> The package stays local: install from a checkout or install the packed tarball. The earlier 2026-12-17 EOTP attempt is history only.</li>
         <li><strong>Static checks only.</strong> AgentCheck does not run agents, tools, package scripts, MCP servers or skill instructions, and makes no network requests.</li>
-        <li><strong>Static checks, not runtime proof.</strong> P4 semantic rules cover contradiction and near-duplicate candidates, instruction/skill references, stale machine paths, skill metadata and triggers, workflow structure, redacted secret patterns, supply-chain facts and prompt-injection surfaces. P5 adds a bounded static graph with AC050–AC055 cycles, orphan skills/scripts, unused or missing npm dependencies, duplicate dependency versions, unreachable configs, E4 entry-point facts, E5 config-to-code links and light module imports/symbols. Full tree-sitter parsing and call graphs stay in P13; full incremental patching of global graph rules on content edits, later P7 items and model-assisted review remain not implemented. Static checks do not execute code or workflows, inspect external secret stores or prove runtime behavior.</li>
+        <li><strong>Static checks, not runtime proof.</strong> P4 semantic rules cover contradiction and near-duplicate candidates, instruction/skill references, stale machine paths, skill metadata and triggers, workflow structure, redacted secret patterns, supply-chain facts and prompt-injection surfaces. P5 adds a bounded static graph with AC050–AC055 cycles, orphan skills/scripts, unused or missing npm dependencies, duplicate dependency versions, unreachable configs, E4 entry-point facts, E5 config-to-code links and light module imports/symbols. P7a adds deep static checks AC060–AC065, E1 light section/command facts, E10 context-budget/duplication metrics, E11 capability verdict, E12 0-100 score with pass threshold 70 and local CycloneDX SBOM output. Full tree-sitter parsing and call graphs stay in P13; full incremental patching of global graph rules on content edits, P7b/later items and model-assisted review remain not implemented. Deep checks do not execute code, hooks or workflows, resolve PATH binaries, inspect external secret stores or prove runtime behavior.</li>
         <li><strong>Incremental cache scope.</strong> The opt-in cache speeds up repeat scans and mtime-only touches. Content changes identify changed files and direct graph neighbours, then run a conservative full recompute before replacing state so cross-file graph rules stay equal. Corrupt, missing or unreadable state is deleted with a stderr note and a full scan; config-hash, rule-set version, cache version and schema changes invalidate everything. Cache state is local, gitignored and skipped by the leak scan.</li>
         <li><strong>Bounded format support.</strong> Dependency parsers cover npm, Python requirements, <code>pyproject.toml</code>, <code>Pipfile</code>, Poetry and uv locks, Node lockfiles and workspaces, <code>go.mod</code>, <code>Cargo.toml</code>, <code>composer.json</code> and <code>Gemfile</code> for inventory and syntax diagnostics. They do not resolve versions, build transitive graphs or query registries. JSON Schema validation is a widened bounded subset (arrays, enum, const, additionalProperties, anyOf/oneOf, bounds); <code>format</code> is ignored.</li>
         <li><strong>Discovery policy.</strong> Root and nested <code>.gitignore</code> and <code>.ignore</code> rules plus config <code>ignorePatterns</code> are parsed with negation, directory-only and anchored forms. Hidden folders are skipped except <code>.agents</code>, <code>.claude</code>, <code>.github</code>, <code>.cursor</code> and <code>.vscode</code>. Symlinks and junctions are skipped by default; <code>--follow-links</code> follows only in-root targets with a realpath visited set, skips loops with AC026 info and caps followed links at 50. Default caps: 5,000 files, 20,000 entries, depth 12, 1 MiB per file and 25 MiB total. Reaching a cap emits AC019.</li>
